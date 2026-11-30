@@ -289,11 +289,10 @@
     if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
   }
 
-  /* ---------- Demo request modal (StaticForms) ---------- */
+  /* ---------- Demo request modal (Formweh) ---------- */
   /* Trigger buttons keep a mailto: href as the no-JS fallback. */
 
-  var STATICFORMS_ENDPOINT = 'https://api.staticforms.dev/submit';
-  var STATICFORMS_KEY = 'sf_3f33e84acd6f8143f073b6b8';
+  var DEMO_FORM_ENDPOINT = 'https://forms.ohrsystems.ng/f/my-form-uy48';
 
   var demoOverlay = $('#demo-overlay');
   var demoForm = $('#demo-form');
@@ -422,13 +421,10 @@
       var controller = new AbortController();
       var timeout = setTimeout(function () { controller.abort(); }, 15000);
 
-      fetch(STATICFORMS_ENDPOINT, {
+      fetch(demoForm.getAttribute('action') || DEMO_FORM_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          apiKey: STATICFORMS_KEY,
-          subject: 'Demo request — Membersflow landing',
-          replyTo: email,
           name: name,
           email: email,
           organization: org,
@@ -446,7 +442,7 @@
         })
         .then(function (result) {
           clearTimeout(timeout);
-          if (result.ok && result.data && result.data.success) {
+          if (result.ok && result.data && result.data.ok) {
             showDemoSuccess(name, email);
             track('generate_lead', { form: 'demo_request', organization_type: orgType || 'unspecified', members_range: members || 'unspecified' });
           }
