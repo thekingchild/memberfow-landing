@@ -289,10 +289,11 @@
     if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
   }
 
-  /* ---------- Demo request modal (Formweh) ---------- */
+  /* ---------- Demo request modal (Formweh + Cloudflare Turnstile) ---------- */
   /* Trigger buttons keep a mailto: href as the no-JS fallback. */
 
   var DEMO_FORM_ENDPOINT = 'https://forms.ohrsystems.ng/f/my-form-uy48';
+  var TURNSTILE_SITEKEY = '0x4AAAAAAGY0ExMLgF2ouVjd';
 
   var demoOverlay = $('#demo-overlay');
   var demoForm = $('#demo-form');
@@ -301,8 +302,42 @@
   var demoSubmitBtn = demoForm ? $('.demo-submit', demoForm) : null;
   var demoSubmitText = demoForm ? $('.demo-submit-text', demoForm) : null;
   var demoLastFocus = null;
+  var demoTurnstileWidgetId;
+  var demoTurnstileToken = '';
 
-  function demoIsOpen() { return demoOverlay.classList.contains('is-open'); }
+  function demoIsOpen() { return !!(demoOverlay && demoOverlay.classList.contains('is-open')); }
+
+  function renderDemoTurnstile() {
+    if (!window.turnstile || demoTurnstileWidgetId !== undefined) return;
+    var container = $('#demo-turnstile');
+    if (!container) return;
+    demoTurnstileWidgetId = window.turnstile.render(container, {
+      sitekey: TURNSTILE_SITEKEY,
+      action: 'demo_request',
+      theme: 'light',
+      callback: function (token) {
+        demoTurnstileToken = token || '';
+        if (demoAlert && !demoAlert.hidden) demoAlert.hidden = true;
+      },
+      'expired-callback': function () {
+        demoTurnstileToken = '';
+      },
+      'error-callback': function () {
+        demoTurnstileToken = '';
+      }
+    });
+  }
+
+  function resetDemoTurnstile() {
+    demoTurnstileToken = '';
+    if (demoTurnstileWidgetId !== undefined && window.turnstile) {
+      window.turnstile.reset(demoTurnstileWidgetId);
+    }
+  }
+
+  window.onDemoTurnstileLoad = function () {
+    if (demoIsOpen()) renderDemoTurnstile();
+  };
 
   function demoFocusables() {
     return $$('a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex="-1"]', demoOverlay)
@@ -311,6 +346,7 @@
 
   function resetDemo() {
     demoForm.reset();
+    demoTurnstileToken = '';
     demoForm.hidden = false;
     demoSuccess.hidden = true;
     demoAlert.hidden = true;
@@ -328,6 +364,8 @@
     document.body.classList.add('demo-open');
     demoOverlay.classList.add('is-open');
     demoOverlay.setAttribute('aria-hidden', 'false');
+    if (demoTurnstileWidgetId === undefined) renderDemoTurnstile();
+    else resetDemoTurnstile();
     $('#demo-name').focus();
   }
 
@@ -412,6 +450,14 @@
         return;
       }
 
+      var turnstileInput = demoForm.querySelector('[name="cf-turnstile-response"]');
+      var turnstileToken = ((turnstileInput && turnstileInput.value) || demoTurnstileToken || '').trim();
+      if (!turnstileToken) {
+        demoAlert.textContent = 'Please complete the security verification check before requesting a demo.';
+        demoAlert.hidden = false;
+        return;
+      }
+
       demoSubmitBtn.disabled = true;
       demoSubmitBtn.classList.add('is-loading');
       demoSubmitText.textContent = 'Sending…';
@@ -433,7 +479,8 @@
           phone: phone,
           whatsapp: whatsapp || phone,
           message: message,
-          source: 'Membersflow landing page'
+          source: 'Membersflow landing page',
+          'cf-turnstile-response': turnstileToken
         }),
         signal: controller.signal
       })
@@ -442,13 +489,14 @@
         })
         .then(function (result) {
           clearTimeout(timeout);
+          resetDemoTurnstile();
           if (result.ok && result.data && result.data.ok) {
             showDemoSuccess(name, email);
             track('generate_lead', { form: 'demo_request', organization_type: orgType || 'unspecified', members_range: members || 'unspecified' });
           }
           else failDemo();
         })
-        .catch(function () { clearTimeout(timeout); failDemo(); });
+        .catch(function () { clearTimeout(timeout); resetDemoTurnstile(); failDemo(); });
     });
   }
 

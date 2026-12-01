@@ -63,7 +63,8 @@ for the Claude desktop preview.
 ## Notes
 
 - Fonts load from Google Fonts (Inter, Inter Tight); system fallbacks are set.
-- Every "Book a demo" button opens the demo request modal, which posts to
-  Formweh (`https://forms.ohrsystems.ng/f/my-form-uy48`).
+- Every "Book a demo" button opens the demo request modal, which verifies
+  submissions with Cloudflare Turnstile and posts to Formweh
+  (`https://forms.ohrsystems.ng/f/my-form-uy48`).
   The buttons keep a `mailto:hello@membersflow.ng` href as the no-JS fallback.
 - Interactions are keyboard accessible and honor `prefers-reduced-motion`.

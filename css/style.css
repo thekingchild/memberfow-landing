@@ -673,6 +673,8 @@ body.demo-open { overflow: hidden; }
 
 .demo-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
+.demo-turnstile { min-height: 65px; display: flex; align-items: center; }
+
 .demo-alert { margin-top: 16px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--bad-soft); color: var(--bad-ink); font-size: 0.88rem; }
 
 .demo-submit { position: relative; margin-top: 20px; width: 100%; justify-content: center; padding: 14px 22px; font-size: 1rem; }
